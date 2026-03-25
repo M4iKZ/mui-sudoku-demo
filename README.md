@@ -48,7 +48,7 @@ Sudoku is played on a 9x9 grid, divided into 3x3 subgrids called "regions" or "b
 
 You can find a playable, pre-compiled Windows version in the releases:
 
-👉 **[Download Latest Release](https://github.com/your-username/sudoku-mui-demo/releases)**
+👉 **[Download Latest Release](https://github.com/M4iKZ/mui-sudoku-demo/releases/)**
 
 ---
 
