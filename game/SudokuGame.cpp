@@ -17,7 +17,10 @@
 namespace mUI::Demo
 {
     SudokuGame::SudokuGame()
-    {        
+    {
+        std::random_device rd;
+        m_rng = std::mt19937(rd());
+        
         newGame(Difficulty::EASY);
     }
 
@@ -44,10 +47,8 @@ namespace mUI::Demo
                 if (board[r][c] != 0) continue;
                 
                 std::vector<int> digits = {1, 2, 3, 4, 5, 6, 7, 8, 9};
-                std::random_device rd;
-                std::mt19937 g(rd());
 
-                std::shuffle(digits.begin(), digits.end(), g);
+                std::shuffle(digits.begin(), digits.end(), m_rng);
                 
                 for (int n : digits) 
                 {
@@ -119,9 +120,7 @@ namespace mUI::Demo
         std::vector<std::pair<int,int>> cells;
         for (int i=0; i<81; ++i) cells.push_back({i/9, i%9});
         
-        std::random_device rd;
-        std::mt19937 g(rd());
-        std::shuffle(cells.begin(), cells.end(), g);
+        std::shuffle(cells.begin(), cells.end(), m_rng);
         
         int board[9][9];
         for (int r=0; r<9; ++r) for (int c=0; c<9; ++c) board[r][c] = full[r][c];
@@ -273,10 +272,8 @@ namespace mUI::Demo
         
         if (empties.empty()) return;
         
-        std::random_device rd;
-        std::mt19937 g(rd());
         std::uniform_int_distribution<size_t> dist(0, empties.size() - 1);
-        int idx = dist(g);
+        int idx = dist(m_rng);
         
         int r = empties[idx].first;
         int c = empties[idx].second;
@@ -363,13 +360,15 @@ namespace mUI::Demo
             return false;
         }
 
+        std::uniform_int_distribution<size_t> dist(0, emptyCells.size() - 1);
+
         for (int i = 0; i < 4; ++i)
         {
-            flashes.push_back(emptyCells[rand() % emptyCells.size()]);
+            flashes.push_back(emptyCells[dist(m_rng)]);
         }
 
         // Pick one to fill
-        int idx = rand() % emptyCells.size();
+        int idx = dist(m_rng);
         int r = emptyCells[idx].first;
         int c = emptyCells[idx].second;
 

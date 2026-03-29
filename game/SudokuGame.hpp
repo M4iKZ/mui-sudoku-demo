@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <random>
 
 #include <Common/Documents.hpp>
 
@@ -61,6 +62,8 @@ namespace mUI::Demo
         bool isSolving = false;
 
     private:
+
+        std::mt19937 m_rng;
 
         bool winOverlayHidden = false;
         bool numpadOpen = false;
