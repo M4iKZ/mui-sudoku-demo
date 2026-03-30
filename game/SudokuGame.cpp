@@ -418,6 +418,7 @@ namespace mUI::Demo
                     std::string cls = "cell cell-" + std::to_string(r) + "-" + std::to_string(c);
                     
                     if (c == 2 || c == 5) cls += " b-r";
+                    
                     if (r == 2 || r == 5) cls += " b-b";
                     
                     cell->setClassName(cls);
@@ -447,8 +448,13 @@ namespace mUI::Demo
         syncExhaustedState(doc);
         
         // 2. Sync Full Board
-        syncAllCell(doc);
-        syncAllCellClasses(doc, true);
+        auto boardEl = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
+        if (boardEl)
+        {
+            for (int r = 0; r < 9; ++r) for (int c = 0; c < 9; ++c) syncCellAt(doc, boardEl, r, c);
+
+            syncAllCellClasses(doc, boardEl, true);
+        }
     }
 
     void SudokuGame::renderHtml()
@@ -484,7 +490,12 @@ namespace mUI::Demo
 
     void SudokuGame::syncAllCell(std::shared_ptr<mUI::Parser::DOM::Document> doc)
     {
-        for (int r = 0; r < 9; ++r) for (int c = 0; c < 9; ++c) syncCellAt(doc, r, c);
+        if (!doc) return;
+        
+        auto board = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
+        if (!board) return;
+
+        for (int r = 0; r < 9; ++r) for (int c = 0; c < 9; ++c) syncCellAt(doc, board, r, c);
     }
 
     void SudokuGame::syncCellAt(std::shared_ptr<mUI::Parser::DOM::Document> doc, int r, int c)
@@ -492,7 +503,12 @@ namespace mUI::Demo
         if (!doc) return;
 
         auto board = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
-        if (!board || (int)board->children.size() < 81) return;
+        syncCellAt(doc, board, r, c);
+    }
+
+    void SudokuGame::syncCellAt(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> board, int r, int c)
+    {
+        if (!doc || !board || (int)board->children.size() < 81) return;
 
         auto cellEl = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(board->children[r * 9 + c]);
         if (!cellEl) return;
@@ -525,8 +541,11 @@ namespace mUI::Demo
         else if (!pencil[r][c].empty())
         {
             tag = "span"; cls = "pencil-marks";
+            
             textVal += "(";
+
             for (int n = 1; n <= 9; ++n) if (pencil[r][c].count(n)) textVal += std::to_string(n);
+
             textVal += ")";
         }
 
@@ -537,9 +556,11 @@ namespace mUI::Demo
             if (!firstChild || firstChild->tagName != tag)
             {
                 while (!cellEl->children.empty()) cellEl->removeChild(cellEl->children.back());
+
                 auto span = doc->createElement(tag);
                 span->setClassName(cls);
                 span->appendChild(doc->createTextNode(textVal));
+
                 cellEl->appendChild(span);
             }
             else
@@ -561,7 +582,12 @@ namespace mUI::Demo
         if (!doc) return;
 
         auto board = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
-        if (!board || (int)board->children.size() < 81) return;
+        syncAllCellClasses(doc, board, showSelected);
+    }
+
+    void SudokuGame::syncAllCellClasses(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> board, bool showSelected)
+    {
+        if (!doc || !board || (int)board->children.size() < 81) return;
 
         int selVal = (selected_r != -1 && selected_c != -1) ? userGrid[selected_r][selected_c] : 0;
 
@@ -598,28 +624,6 @@ namespace mUI::Demo
     {
         if (!doc) return;
 
-        auto setTextContent = [&](std::shared_ptr<mUI::Parser::DOM::Element> el, const std::string& val)
-        {
-            if (!el) return;
-
-            if (el->children.empty()) 
-            { 
-                el->appendChild(doc->createTextNode(val)); 
-                return; 
-            }
-
-            auto txt = std::dynamic_pointer_cast<mUI::Parser::DOM::Text>(el->children[0]);
-            if (txt) 
-            { 
-                if (txt->data != val) txt->setNodeValue(val); 
-            }
-            else 
-            { 
-                while (!el->children.empty()) el->removeChild(el->children.back()); 
-                el->appendChild(doc->createTextNode(val)); 
-            }
-        };
-
         if (auto el = doc->getElementById("win-overlay"))
         {
             if (gameWon && !winOverlayHidden) el->removeClass("display-none");
@@ -631,42 +635,21 @@ namespace mUI::Demo
             if (gameWon) el->removeClass("display-none");
             else el->addClass("display-none");
 
-            setTextContent(el, winOverlayHidden ? "🙈" : "👁️");
+            setTextContent(doc, el, winOverlayHidden ? "🙈" : "👁️");
         }
 
         std::string mistakeText = cheated ? "cheated" : std::to_string(mistakes);
-        setTextContent(doc->getElementById("mistakes-final-count"), mistakeText);
+        setTextContent(doc, doc->getElementById("win-state-msg"), gameWon ? "You Won!" : "");
+        setTextContent(doc, doc->getElementById("mistakes-final-count"), mistakeText);
     }
 
     void SudokuGame::syncMetaState(std::shared_ptr<mUI::Parser::DOM::Document> doc)
     {
         if (!doc) return;
 
-        auto setTextContent = [&](std::shared_ptr<mUI::Parser::DOM::Element> el, const std::string& val)
-        {
-            if (!el) return;
-
-            if (el->children.empty()) 
-            { 
-                el->appendChild(doc->createTextNode(val));  
-                return; 
-            }
-
-            auto txt = std::dynamic_pointer_cast<mUI::Parser::DOM::Text>(el->children[0]);
-            if (txt) 
-            { 
-                if (txt->data != val) txt->setNodeValue(val); 
-            }
-            else 
-            { 
-                while (!el->children.empty()) el->removeChild(el->children.back()); 
-                el->appendChild(doc->createTextNode(val)); 
-            }
-        };
-
         std::string mistakeText = cheated ? "cheated" : std::to_string(mistakes);
-        setTextContent(doc->getElementById("mistakes-count"), mistakeText);
-        setTextContent(doc->getElementById("hint-btn"), "💡 Hint (" + std::to_string(hintsLeft) + ")");
+        setTextContent(doc, doc->getElementById("mistakes-count"), mistakeText);
+        setTextContent(doc, doc->getElementById("hint-btn"), "💡 Hint (" + std::to_string(hintsLeft) + ")");
 
         if (auto el = doc->getElementById("pencil-btn"))
         {
@@ -680,10 +663,7 @@ namespace mUI::Demo
         if (!doc) return;
 
         int counts[10] = { 0 };
-        for (int r = 0; r < 9; ++r)
-            for (int c = 0; c < 9; ++c)
-                if (userGrid[r][c] != 0 && userGrid[r][c] == solution[r][c])
-                    counts[userGrid[r][c]]++;
+        for (int r = 0; r < 9; ++r) for (int c = 0; c < 9; ++c) if (userGrid[r][c] != 0 && userGrid[r][c] == solution[r][c]) counts[userGrid[r][c]]++;
 
         auto numBtns = doc->querySelectorAll(".num-btn");
 
@@ -697,26 +677,26 @@ namespace mUI::Demo
         }
     }
 
-    void SudokuGame::updateTextNode(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> el, const std::string& val)
+    void SudokuGame::setTextContent(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> el, const std::string& val)
     {
-        if (!el) return;
+        if (!el || !doc) return;
 
         if (el->children.empty())
         {
             el->appendChild(doc->createTextNode(val));
+            return;
+        }
+
+        auto txt = std::dynamic_pointer_cast<mUI::Parser::DOM::Text>(el->children[0]);
+        if (txt)
+        {
+            if (txt->data != val) txt->setNodeValue(val);
         }
         else
         {
-            auto txt = std::dynamic_pointer_cast<mUI::Parser::DOM::Text>(el->children[0]);
-            if (txt)
-            {
-                if (txt->data != val) txt->setNodeValue(val);
-            }
-            else
-            {
-                while (!el->children.empty()) el->removeChild(el->children.back());
-                el->appendChild(doc->createTextNode(val));
-            }
+            while (!el->children.empty()) el->removeChild(el->children.back());
+
+            el->appendChild(doc->createTextNode(val));
         }
     }
 }

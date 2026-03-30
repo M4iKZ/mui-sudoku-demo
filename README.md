@@ -57,3 +57,16 @@ This Sudoku app highlights:
 - **Logical Layout, Physical Rendering**: Precision UI scaling for any DPI.
 - **CSS-Powered Styling**: Modern aesthetics using familiar web-like syntax.
 - **Multi-threaded Logic**: Smooth performance with asynchronous game logic and UI updates.
+
+---
+
+## 🚀 More mUI Demos
+
+For more examples of what the **mUI** framework can do, check out these projects:
+
+*   **[mUI Showcase](https://github.com/M4iKZ/mUI-showcase)**: A collection of 3 examples focusing on:
+    *   **Standards**: Essential UI components and layout patterns.
+    *   **Inputs**: Advanced form handling and interactive inputs.
+    *   **Image Viewer**: High-performance image rendering and manipulation.
+*   **[mUI CapTable Demo](https://github.com/M4iKZ/mui-captable-demo)**: A data-driven showcase with Chart.js-inspired widgets and financial modeling.
+

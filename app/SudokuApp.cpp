@@ -201,9 +201,8 @@ namespace mUI::Demo
                 std::lock_guard<std::mutex> lock(m_gameMutex);                
                 
                 auto board = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
+                if (board) for (auto& item : m_solveQueue) m_game.syncCellAt(doc, board, item.first, item.second);
                 
-                for (auto& item : m_solveQueue) m_game.syncCellAt(doc, item.first, item.second);
-
                 m_solveQueue.clear();
 
                 // Seed flash entries from the queue (deduped by cell index)

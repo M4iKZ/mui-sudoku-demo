@@ -43,7 +43,9 @@ namespace mUI::Demo
         // Targeted sync — call directly after each interaction
         void syncAllCell(std::shared_ptr<mUI::Parser::DOM::Document> doc);
         void syncCellAt(std::shared_ptr<mUI::Parser::DOM::Document> doc, int r, int c);
+        void syncCellAt(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> board, int r, int c);
         void syncAllCellClasses(std::shared_ptr<mUI::Parser::DOM::Document> doc, bool showSelected = true);
+        void syncAllCellClasses(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> board, bool showSelected = true);
         void syncNumpadState(std::shared_ptr<mUI::Parser::DOM::Document> doc);
         void syncWinState(std::shared_ptr<mUI::Parser::DOM::Document> doc);
         void syncMetaState(std::shared_ptr<mUI::Parser::DOM::Document> doc);
@@ -96,7 +98,6 @@ namespace mUI::Demo
         int countSolutions(int board[9][9], int limit = 2) const;
         void generatePuzzle(Difficulty diff);
 
-        void updateTextNode(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> el, const std::string& val);
-
+        void setTextContent(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> el, const std::string& val);
     };
 }
