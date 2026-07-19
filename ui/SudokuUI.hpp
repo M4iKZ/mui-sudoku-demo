@@ -39,12 +39,13 @@ body {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    padding: 28px 16px 48px;
+    justify-content: space-between;
+    padding: 28px 16px 16px;
     background-image: repeating-linear-gradient(transparent, transparent 31px,
                                                 var(--ruled) 31px, var(--ruled) 32px);
     background-attachment: fixed;
     background-size: 100% 100vh;
+    box-sizing: border-box;
 }
 
 /* ── Header ── */
@@ -99,6 +100,41 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
 .diff-btn:last-child { border-right: none; }
 .diff-btn:hover { background: var(--sepia); opacity: .85; }
 .diff-btn.active { background: var(--ink); color: var(--paper); opacity: 1; }
+
+/* ── Start overlay difficulty bar ── */
+.start-diff-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 24px;
+    border: none;
+    border-radius: 0;
+    width: 100%;
+    max-width: 300px;
+}
+.start-diff-bar .diff-btn {
+    flex: none;
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink);
+    opacity: 1;
+    box-shadow: 2px 2px 0 var(--ink);
+    text-align: left;
+    padding: 12px 24px;
+    font-size: 0.85rem;
+}
+.start-diff-bar .diff-btn:hover {
+    background: var(--sepia);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--ink);
+}
+.start-diff-bar .diff-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-dim);
+}
 
 /* ── Board ── */
 .board-wrap {
@@ -181,7 +217,7 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     font-weight: 500;
     cursor: pointer;
     color: var(--ink);
-    transition: background .12s, transform .1s, box-shadow .1s;
+    transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
     box-shadow: 2px 2px 0 var(--ink);
     display: flex;
     align-items: center;
@@ -189,6 +225,7 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     width: 100%;
 }
 .num-btn:hover { background: var(--sepia); transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
+.num-btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); background: var(--ruled); }
 .num-btn.exhausted { opacity: .2; pointer-events: none; }
 
 /* ── Action buttons ── */
@@ -211,21 +248,27 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     text-transform: uppercase;
     letter-spacing: 1px;
     cursor: pointer;
-    color: var(--ink);
+    color: var(--ink);   /* explicit color → typerino renders emoji as monochrome */
+    /* NOTE: no explicit color here → emoji/icons keep their native colors.
+       Only .danger and .pencil-active override color, which tints emoji. */
     box-shadow: 2px 2px 0 var(--ink);
-    transition: background .12s, transform .1s, box-shadow .1s;
+    transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease;
     white-space: nowrap;
 }
 .action-btn:hover { background: var(--sepia); transform: translate(-1px,-1px); box-shadow: 3px 3px 0 var(--ink); }
+.action-btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); background: var(--ruled); }
 .action-btn.pencil-active { background: var(--ink); color: var(--paper); }
 .action-btn.danger { border-color: var(--accent); color: var(--accent); }
 .action-btn.danger:hover { background: var(--accent-dim); }
+.action-btn.danger:active { background: var(--accent); color: var(--paper); }
+
+/* ── Footer hint ── */
 .footer-hint { 
     position: fixed; 
-    bottom: 3px; 
+    bottom: 8px; 
     font-size: 0.7rem; 
     color: var(--ink); 
-    opacity: 0.8; 
+    opacity: 0.6; 
     text-transform: uppercase; 
     letter-spacing: 1.5px; 
     z-index: 10; 
@@ -236,6 +279,108 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     gap: 4px;
     width: 100%; 
 }
+
+/* ── Button animations ── */
+@keyframes btn-pulse {
+    0%, 100% { box-shadow: 2px 2px 0 var(--ink); }
+    50% { box-shadow: 4px 4px 0 var(--accent); }
+}
+@keyframes btn-glow {
+    0%, 100% { border-color: var(--ink); }
+    50% { border-color: var(--accent); box-shadow: 0 0 8px var(--accent-dim); }
+}
+.btn-hint { animation: btn-pulse 2s ease-in-out infinite; }
+.btn-hint:hover { animation: none; }
+
+/* ── Start overlay button styles ── */
+.start-overlay .start-btn {
+    padding: 14px 48px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--accent);
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.start-overlay .start-btn:hover {
+    background: var(--accent);
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink);
+}
+.start-overlay .start-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--ink);
+}
+.start-overlay .diff-btn {
+    margin: 4px 0;
+    padding: 12px 24px;
+    font-size: 0.85rem;
+    width: 100%;
+    text-align: left;
+    border-radius: 4px;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 2px 2px 0 var(--ink);
+    transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease;
+}
+.start-overlay .diff-btn:hover {
+    background: var(--sepia);
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--ink);
+}
+.start-overlay .diff-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-dim);
+}
+
+/* ── Numpad overlay buttons ── */
+.np-btn {
+    aspect-ratio: 1 / 1;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: 2rem;
+    font-weight: 500;
+    cursor: pointer;
+    color: var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+}
+.np-btn:hover { background: var(--sepia); transform: translate(-1px,-1px); box-shadow: 6px 6px 0 var(--ink); }
+.np-btn:active { transform: translate(1px,1px); box-shadow: 2px 2px 0 var(--ink); background: var(--ruled); }
+
+.numpad-actions { margin-top: 24px; display: flex; flex-direction: row; gap: 12px; }
+.numpad-actions button {
+    flex: 1;
+    padding: 12px;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    color: var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.1s ease, border-color 0.15s ease;
+}
+.numpad-actions button:hover { background: var(--sepia); transform: translate(-1px,-1px); box-shadow: 6px 6px 0 var(--ink); }
+.numpad-actions button:active { transform: translate(1px,1px); box-shadow: 2px 2px 0 var(--ink); background: var(--ruled); }
+.numpad-actions .danger { border-color: var(--accent); color: var(--accent); box-shadow: 4px 4px 0 var(--accent); }
+.numpad-actions .danger:hover { background: var(--accent-dim); }
+.numpad-actions .danger:active { background: var(--accent); color: var(--paper); }
 
 /* ── Overlays ── */
 .overlay { 
@@ -254,10 +399,14 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     display:flex;
     z-index: 900; 
 }
+.start-overlay { 
+    display:flex;
+    z-index: 1100; 
+}
 
 .display-none { display: none !important; }
 
-.win-card, .numpad-card { 
+.win-card, .numpad-card, .start-card { 
     background: var(--paper); 
     border: 3px solid var(--ink); 
     box-shadow: 12px 12px 0 var(--ink); 
@@ -267,9 +416,12 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     border-radius: 4px;
 }
 .numpad-card { padding: 32px; }
-.win-card h2 { font-family: var(--font-disp); font-size: 4rem; color: var(--ink); margin-bottom: 12px; font-style: italic; }
+.start-card { padding: 48px 40px; }
+.win-card h2, .start-card h2 { font-family: var(--font-disp); font-size: 4rem; color: var(--ink); margin-bottom: 12px; font-style: italic; }
 .numpad-card h2 { font-family: var(--font-disp); font-size: 2rem; color: var(--ink); margin-bottom: 24px; font-weight: bold; }
-.win-card p { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 3px; opacity: 0.6; margin-bottom: 48px; }
+.start-card .start-subtitle { font-size: 1rem; text-transform: uppercase; letter-spacing: 2px; opacity: 0.6; margin-bottom: 24px; }
+.win-card p { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 3px; opacity: 0.6; margin-bottom: 8px; }
+.win-card .time-count { margin-top: 4px; margin-bottom: 24px; }
 .win-card button { 
     padding: 14px 48px; 
     background: var(--ink); 
@@ -282,8 +434,10 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     letter-spacing: 2px; 
     cursor: pointer; 
     box-shadow: 4px 4px 0 var(--accent); 
-    transition: all 0.2s; 
+    transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
+.win-card button:hover { background: var(--accent); transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink); }
+.win-card button:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 var(--ink); }
 .hide-btn { 
     position: fixed; 
     top: 20px; 
@@ -295,7 +449,8 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     display: flex; 
     align-items: center; 
     justify-content: center; 
-    transition: all 0.2s; 
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    color: var(--ink);   /* explicit color → monochrome emoji */
 }
 .hide-btn:hover { 
     opacity: 1; 
@@ -307,40 +462,6 @@ h1 { font-family: var(--font-disp); font-size: 3rem; line-height: 1; letter-spac
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
 }
-.np-btn {
-    aspect-ratio: 1 / 1;
-    background: var(--paper);
-    border: 2px solid var(--ink);
-    font-family: var(--font-mono);
-    font-size: 2rem;
-    font-weight: 500;
-    cursor: pointer;
-    color: var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
-    transition: all .1s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-}
-.np-btn:hover { background: var(--sepia); transform: translate(-1px,-1px); box-shadow: 6px 6px 0 var(--ink); }
-.numpad-actions { margin-top: 24px; display: flex; flex-direction: row; gap: 12px; }
-.numpad-actions button {
-    flex: 1;
-    padding: 12px;
-    background: var(--paper);
-    border: 2px solid var(--ink);
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    cursor: pointer;
-    color: var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
-    transition: all .1s;
-}
-.numpad-actions button:hover { background: var(--sepia); transform: translate(-1px,-1px); box-shadow: 6px 6px 0 var(--ink); }
-.numpad-actions .danger { border-color: var(--accent); color: var(--accent); box-shadow: 4px 4px 0 var(--accent); }
 </style>
 </head>
 )html"
@@ -353,6 +474,10 @@ R"html(<body>
         <div id="mistakes-label" style="display: inline-flex; align-items: center; gap: 6px;">
             <span>Mistakes:</span>
             <span id="mistakes-count" style="font-weight: 700;"></span>
+        </div>
+        <div id="timer-label" style="display: inline-flex; align-items: center; gap: 6px; margin-top: 4px;">
+            <span>Time:</span>
+            <span id="timer-display" style="font-weight: 700; font-family: var(--font-mono);"></span>
         </div>
     </div>
 </header>
@@ -376,6 +501,7 @@ R"html(<body>
     <div class="win-card">
         <h2>Solved!</h2>
         <p id="mistakes-final" class="mistakes-count">Mistakes: <span id="mistakes-final-count"></span></p>
+        <p id="time-final" class="time-count">Time: <span id="win-time"></span></p>
         <button class="btn-new">Play Again</button>
     </div>
 </div>
@@ -388,6 +514,19 @@ R"html(<body>
             <button class="danger btn-erase">Erase</button>
             <button class="btn-close">Close</button>
         </div>
+    </div>
+</div>
+<div id="start-overlay" class="overlay start-overlay">
+    <div class="start-card">
+        <h2>Sudoku</h2>
+        <p class="start-subtitle">Select Difficulty</p>
+        <div class="difficulty-bar start-diff-bar">
+            <button class="diff-btn diff-easy start-diff active" data-diff="easy">Easy</button>
+            <button class="diff-btn diff-medium start-diff" data-diff="medium">Medium</button>
+            <button class="diff-btn diff-hard start-diff" data-diff="hard">Hard</button>
+            <button class="diff-btn diff-expert start-diff" data-diff="expert">Expert</button>
+        </div>
+        <button class="start-btn btn-start">Start Game</button>
     </div>
 </div>
 <div class="footer-hint">use the keyboard for inserting the numbers in the cells</div>

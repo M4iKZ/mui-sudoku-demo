@@ -1,4 +1,3 @@
-
 #include <regex>
 #include <iostream>
 
@@ -11,12 +10,13 @@
 
 #include <ILayoutOrchestrator.hpp>
 
-#include "ui/Fonts/DMMono.hpp"
-#include "ui/Fonts/PlayFairDisplay.hpp"
+#include <IVFS.hpp>
+
+#include "assets/register.hpp"
 
 #include "SudokuApp.hpp"
-
-namespace mUI::Demo
+    
+namespace M4::UI::Demo
 {
     SudokuApp::SudokuApp() {}
 
@@ -26,65 +26,112 @@ namespace mUI::Demo
 
         if (m_solveThread && m_solveThread->joinable()) m_solveThread->join();
 
-        if (m_keyCallbackId != 0 && mUI::Events::events) mUI::Events::events->UnregisterCallback(m_keyCallbackId);
+        if (m_keyCallbackId != 0 && M4::UI::Events::events) M4::UI::Events::events->UnregisterCallback(m_keyCallbackId);
        
-        mUI::shutdownUI();
+        M4::UI::shutdownUI();
     }
 
-    bool SudokuApp::initialize()
+    bool SudokuApp::initialize(const std::string& backend)
     {
-        // 1. Initialize mUI artist and window
-        mUI::UIConfig config;
-        config.windowConfig.title  = L"mUI Sudoku Demo";
+        // 1. Initialize UI artist and window
+        M4::UI::UIConfig config;
+        config.windowConfig.title  = L"M4UI Sudoku Demo";
         config.windowConfig.width  = 650;
         config.windowConfig.height = 950;
 
-        config.windowConfig.style = mUI::WindowStyle::BORDERED | mUI::WindowStyle::MINIMIZABLE;
+        config.windowConfig.style = M4::UI::WindowStyle::BORDERED | M4::UI::WindowStyle::MINIMIZABLE;
 
-        if (!mUI::initializeUI(config))
+        if (!backend.empty() && backend != "D2D")
         {
-            PulseERROR("SudokuApp") << "Failed to initialize mUI"; 
+            config.rendererSettings.preferredCanvasBackend = M4::UI::Perkele::CanvasBackend::Internal;
+
+            if (backend == "Vk") config.rendererSettings.preferredRenderBackend = M4::UI::Perkele::RenderBackend::Vulkan;
+            else if (backend == "DX12") config.rendererSettings.preferredRenderBackend = M4::UI::Perkele::RenderBackend::DirectX12;
+        }
+
+        PulseLOG("SudokuApp") << "Initializing UI with backend " << (backend == "Vk" ? "Vulkan" : backend == "DX12" ? "DirectX12" : "Unknown");
+
+        if (!M4::UI::initializeUI(config))
+        {
+            PulseERROR("SudokuApp") << "Failed to initialize UI"; 
             return false;
         }
 
-        // 2. Register fonts
-        auto canvas = mUI::artist->getCanvas();
-        if (canvas)
+        // 2. Initialize VFS and register embedded assets
+        m_assetRegistry = M4::UI::VFS::createAssetRegistry();
+        if (m_assetRegistry)
         {
-            // Register DM Mono
-            for (uint32_t i = 0; i < mUI::Fonts::DMMono::FontCount; ++i)
-            {
-                const auto& f = mUI::Fonts::DMMono::AllFonts[i];
-                canvas->addFontFromMemory(mUI::Fonts::DMMono::FamilyName, f.data, f.size);
-            }
+            M4::UI::VFS::Embedded::registerAll(*m_assetRegistry);
+            M4::UI::VFS::initializeVFS(*m_assetRegistry);
+        }
 
-            // Register Playfair Display
-            for (uint32_t i = 0; i < mUI::Fonts::PlayFairDisplay::FontCount; ++i)
+        // 3. Bootstrap fonts — layout engine auto-resolves CSS font-family on first use.
+        // preloadSystemFontStack() warms commonly available system fonts;
+        // anything missing is loaded transparently from OS font directories.
+        auto canvas   = M4::UI::artist->getCanvas();
+        auto typerino = M4::UI::artist->getTyperino();
+        if (typerino && canvas)
+        {
+            // ── Load embedded VFS fonts first (bundled with the app) ──────
+            // These are registered with exact weight/italic from the font metadata.
+            // The VFS stores them under "assets/fonts/" with the family+style as the path.
+            auto loadVfsFont = [&](const std::string& path)
             {
-                const auto& f = mUI::Fonts::PlayFairDisplay::AllFonts[i];
-                canvas->addFontFromMemory(mUI::Fonts::PlayFairDisplay::FamilyName, f.data, f.size);
+                if (!M4::UI::VFS::vfs || !canvas) return;
+
+                auto asset = M4::UI::VFS::vfs->getFontAsset(path);
+                if (asset.data && asset.size > 0)
+                {
+                    std::string family = asset.familyName.empty() ? path : asset.familyName.c_str();
+
+                    // Canvas internally registers the font with both Typerino
+                    // (for CSS layout / atlas generation) and the native text
+                    // backend (DirectWrite, etc.) depending on the active renderer.
+                    canvas->addFontFromMemory(family, asset.data, static_cast<uint32_t>(asset.size), asset.weight, asset.italic);
+                }
+            };
+
+            loadVfsFont("DMMono/DMMono-Italic.ttf");
+            loadVfsFont("DMMono/DMMono-Light.ttf");
+            loadVfsFont("DMMono/DMMono-LightItalic.ttf");
+            loadVfsFont("DMMono/DMMono-Medium.ttf");
+            loadVfsFont("DMMono/DMMono-MediumItalic.ttf");
+            loadVfsFont("DMMono/DMMono-Regular.ttf");
+
+            loadVfsFont("playfairdisplay/playfairdisplay-italic-variablefont_wght.ttf");
+            loadVfsFont("playfairdisplay/playfairdisplay-variablefont_wght.ttf");
+
+            if (config.rendererSettings.preferredCanvasBackend == M4::UI::Perkele::CanvasBackend::Internal)
+            {
+                // ── Emoji pipeline ──────────────────────────────────────────────
+                // Force the internal canvas to resolve emoji glyphs through the
+                // designated font rather than searching all loaded fonts.
+                typerino->setEmojiFont("Segoe UI Emoji");
             }
         }
 
         // 3. Register key event callback
-        mUI::Events::eventConfiguration keyCfg;
-        keyCfg.type = mUI::Events::eventType::SIGNAL_KEY_DOWN;
-        keyCfg.callback = [this](const mUI::Events::eventData& event) 
+        M4::UI::Events::eventConfiguration keyCfg;
+        keyCfg.type = M4::UI::Events::eventType::SIGNAL_KEY_DOWN;
+        keyCfg.callback = [this](const M4::UI::Events::eventData& event) 
         { 
             onKeyEvent(event); 
         };
         
-        if (mUI::Events::events) m_keyCallbackId = mUI::Events::events->RegisterCallback(keyCfg);
+        if (M4::UI::Events::events) m_keyCallbackId = M4::UI::Events::events->RegisterCallback(keyCfg);
 
         // Get layout orchestrator
-        m_orchestrator = mUI::artist->getOrchestrator();
+        m_orchestrator = M4::UI::artist->getOrchestrator();
 
         if (!m_orchestrator) return false;
 
         // 4. Register callbacks
-        m_orchestrator->onButtonClick([this](const std::string& cssClasses, const std::string& text) 
+        m_orchestrator->onClickEvent([this](std::shared_ptr<M4::UI::Parser::DOM::Element> element)
         {
             auto doc = m_orchestrator->getDocument();
+
+			const auto& cssClasses = element->getClassName();
+			std::cout << "Clicked element classes: " << cssClasses << std::endl;
 
             // ── Cell selection ──────────────────────────────────────────────
             if (cssClasses.find("cell-") != std::string::npos) 
@@ -95,26 +142,57 @@ namespace mUI::Demo
                 {
                     std::lock_guard<std::mutex> lock(m_gameMutex);
 
-                    int r = std::stoi(match[1]);
-                    int c = std::stoi(match[2]);
-
-                    m_game.selectCell(r, c);
-
-                    if (doc)
+                    try
                     {
-                        m_game.syncAllCellClasses(doc);
-                        m_game.syncNumpadState(doc);
+                        int r = std::stoi(match[1]);
+                        int c = std::stoi(match[2]);
+
+                        m_game.selectCell(r, c);
+
+                        if (doc)
+                        {
+                            m_game.syncAllCellClasses(doc);
+                            m_game.syncNumpadState(doc);
+                        }
                     }
+                    catch (...) {}
                 }
             }
 
             // ── Numpad number entry ──────────────────────────────────────────
             else if (cssClasses.find("num-btn") != std::string::npos && cssClasses.find("exhausted") == std::string::npos) 
             {
+				const auto& text = element->getText();
                 try { onEnterNumber(std::stoi(text)); } catch (...) {}
             }
 
-            // ── Difficulty buttons ──────────────────────────────────────────
+            // ── Start overlay difficulty buttons (visual selection only) ─────
+            else if (cssClasses.find("start-diff") != std::string::npos)
+            {
+                Difficulty diff = Difficulty::EASY;
+                if      (cssClasses.find("diff-medium") != std::string::npos) diff = Difficulty::MEDIUM;
+                else if (cssClasses.find("diff-hard")   != std::string::npos) diff = Difficulty::HARD;
+                else if (cssClasses.find("diff-expert") != std::string::npos) diff = Difficulty::EXPERT;
+                {
+                    std::lock_guard<std::mutex> lock(m_gameMutex);
+                    m_game.setDifficulty(diff);
+                }
+                updatePage();
+            }
+
+            // ── Start Game button ────────────────────────────────────────────
+            else if (cssClasses.find("btn-start") != std::string::npos)
+            {
+                Difficulty diff = Difficulty::EASY;
+                {
+                    std::lock_guard<std::mutex> lock(m_gameMutex);
+                    diff = m_game.getDifficulty();
+                    m_game.startGame(diff);
+                }
+                updatePage();
+            }
+
+            // ── Difficulty buttons (in-game bar) ─────────────────────────────
             else if (cssClasses.find("diff-easy")   != std::string::npos ||
                      cssClasses.find("diff-medium") != std::string::npos ||
                      cssClasses.find("diff-hard")   != std::string::npos ||
@@ -127,7 +205,7 @@ namespace mUI::Demo
                 else if (cssClasses.find("diff-expert") != std::string::npos) diff = Difficulty::EXPERT;
                 {
                     std::lock_guard<std::mutex> lock(m_gameMutex);
-                    m_game.newGame(diff);
+                    m_game.startGame(diff); // Restart timer with new difficulty
                 }
 
                 updatePage();
@@ -183,7 +261,8 @@ namespace mUI::Demo
                 if (m_solveThread && m_solveThread->joinable()) m_solveThread->join();
                 {
                     std::lock_guard<std::mutex> lock(m_gameMutex); 
-                    m_game.newGame(m_game.getDifficulty()); 
+                    // Show start overlay again instead of auto-starting
+                    m_game.resetToStart();
                 }
 
                 updatePage();
@@ -200,7 +279,7 @@ namespace mUI::Demo
             {
                 std::lock_guard<std::mutex> lock(m_gameMutex);                
                 
-                auto board = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
+                auto board = std::dynamic_pointer_cast<M4::UI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
                 if (board) for (auto& item : m_solveQueue) m_game.syncCellAt(doc, board, item.first, item.second);
                 
                 m_solveQueue.clear();
@@ -218,7 +297,7 @@ namespace mUI::Demo
             // ── Animate active cheat-flash cells via inline style ────────────
             if (!m_activeFlashes.empty() && doc)
             {
-                auto board = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
+                auto board = std::dynamic_pointer_cast<M4::UI::Parser::DOM::Element>(doc->querySelector(".sudoku-board"));
 
                 std::vector<FlashEntry> stillActive;
 
@@ -229,7 +308,7 @@ namespace mUI::Demo
                     size_t idx = fe.row * 9 + fe.col;
                     if (board && idx < board->children.size())
                     {
-                        auto cell = std::dynamic_pointer_cast<mUI::Parser::DOM::Element>(board->children[idx]);
+                        auto cell = std::dynamic_pointer_cast<M4::UI::Parser::DOM::Element>(board->children[idx]);
                         if (cell)
                         {
                             if (fe.elapsed < FLASH_DURATION)
@@ -259,6 +338,16 @@ namespace mUI::Demo
 
                 m_activeFlashes = std::move(stillActive);
             }
+
+            // ── Update timer display during gameplay ─────────────────────────
+            if (doc)
+            {
+                std::lock_guard<std::mutex> lock(m_gameMutex);
+                if (m_game.isStarted() && !m_game.isWon())
+                {
+                    m_game.updateTimerDisplay(doc);
+                }
+            }
         });
 
         m_game.renderHtml();
@@ -268,7 +357,7 @@ namespace mUI::Demo
 
     void SudokuApp::run()
     {
-        if (mUI::artist) mUI::artist->run();        
+        while (M4::UI::artist && M4::UI::artist->run());            
     }
 
     void SudokuApp::updatePage()
@@ -354,31 +443,32 @@ namespace mUI::Demo
         });
     }
 
-    void SudokuApp::onKeyEvent(const mUI::Events::eventData& event)
+    void SudokuApp::onKeyEvent(const M4::UI::Events::eventData& event)
     {        
-        auto keyEventPtr = event.get<mUI::Inputs::KeyEvent>();
+        auto keyEventPtr = event.get<M4::UI::Inputs::KeyEvent>();
         
         if (!keyEventPtr) return;
 
-        mUI::Inputs::Key key = keyEventPtr->key;
+        M4::UI::Inputs::Key key = keyEventPtr->key;
         
-        if (key == mUI::Inputs::Key::F1)
+        if (key == M4::UI::Inputs::Key::F1)
         {
-            startAsyncSolve();
+            std::lock_guard<std::mutex> lock(m_gameMutex);
+            if (m_game.isStarted()) startAsyncSolve();
         }
-        else if (key == mUI::Inputs::Key::F2)
+        else if (key == M4::UI::Inputs::Key::F2)
         {
             m_orchestrator->getLayoutEngine()->debugDOM();            
         }
-        else if (key >= mUI::Inputs::Key::NUM1 && key <= mUI::Inputs::Key::NUM9) 
+        else if (key >= M4::UI::Inputs::Key::NUM1 && key <= M4::UI::Inputs::Key::NUM9) 
         {
-            onEnterNumber((int)key - (int)mUI::Inputs::Key::NUM1 + 1);
+            onEnterNumber((int)key - (int)M4::UI::Inputs::Key::NUM1 + 1);
         }
-        else if (key >= mUI::Inputs::Key::NUMPAD1 && key <= mUI::Inputs::Key::NUMPAD9)
+        else if (key >= M4::UI::Inputs::Key::NUMPAD1 && key <= M4::UI::Inputs::Key::NUMPAD9)
         {
-            onEnterNumber((int)key - (int)mUI::Inputs::Key::NUMPAD1 + 1);
+            onEnterNumber((int)key - (int)M4::UI::Inputs::Key::NUMPAD1 + 1);
         }
-        else if (key == mUI::Inputs::Key::NUMPAD0 || key == mUI::Inputs::Key::NUM0)
+        else if (key == M4::UI::Inputs::Key::NUMPAD0 || key == M4::UI::Inputs::Key::NUM0)
         {
             auto doc = m_orchestrator ? m_orchestrator->getDocument() : nullptr;
 

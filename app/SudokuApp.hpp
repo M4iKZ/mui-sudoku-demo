@@ -7,10 +7,11 @@
 
 #include <IUI.hpp>
 #include <IEvents.hpp>
+#include <IAssetRegistry.hpp>
 
 #include "game/SudokuGame.hpp"
 
-namespace mUI::Demo
+namespace M4::UI::Demo
 {
     class SudokuApp
     {
@@ -19,7 +20,7 @@ namespace mUI::Demo
         SudokuApp();
         ~SudokuApp();
 
-        bool initialize();
+        bool initialize(const std::string& backend = "");
         void run();
 
     private:
@@ -41,12 +42,13 @@ namespace mUI::Demo
 
         std::atomic<bool> m_needsInitialLoad{ true };
 
-        std::shared_ptr<Scene::ILayoutOrchestrator> m_orchestrator;
+        std::unique_ptr<M4::UI::VFS::IAssetRegistry>        m_assetRegistry;
+        std::shared_ptr<Scene::ILayoutOrchestrator>      m_orchestrator;
 
         void updatePage();
         void startAsyncSolve();
         void onEnterNumber(int num);
-        void onKeyEvent(const mUI::Events::eventData& event);
+        void onKeyEvent(const M4::UI::Events::eventData& event);
 
     };
 }

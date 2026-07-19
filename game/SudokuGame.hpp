@@ -6,9 +6,9 @@
 #include <memory>
 #include <random>
 
-#include <Common/Documents.hpp>
+#include <Common/Elements/Documents.hpp>
 
-namespace mUI::Demo
+namespace M4::UI::Demo
 {
     enum class Difficulty 
     { 
@@ -25,6 +25,7 @@ namespace mUI::Demo
         SudokuGame();
 
         void newGame(Difficulty diff);
+        void startGame(Difficulty diff);
         void selectCell(int r, int c);
         void enterNumber(int n);
         void togglePencil();
@@ -38,18 +39,19 @@ namespace mUI::Demo
         void checkWin();
 
         // Full document sync — call on new game / initial load
-        void syncDocument(std::shared_ptr<mUI::Parser::DOM::Document> doc);
+        void syncDocument(std::shared_ptr<M4::UI::Parser::DOM::Document> doc);
 
         // Targeted sync — call directly after each interaction
-        void syncAllCell(std::shared_ptr<mUI::Parser::DOM::Document> doc);
-        void syncCellAt(std::shared_ptr<mUI::Parser::DOM::Document> doc, int r, int c);
-        void syncCellAt(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> board, int r, int c);
-        void syncAllCellClasses(std::shared_ptr<mUI::Parser::DOM::Document> doc, bool showSelected = true);
-        void syncAllCellClasses(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> board, bool showSelected = true);
-        void syncNumpadState(std::shared_ptr<mUI::Parser::DOM::Document> doc);
-        void syncWinState(std::shared_ptr<mUI::Parser::DOM::Document> doc);
-        void syncMetaState(std::shared_ptr<mUI::Parser::DOM::Document> doc);
-        void syncExhaustedState(std::shared_ptr<mUI::Parser::DOM::Document> doc);
+        void syncAllCell(std::shared_ptr<M4::UI::Parser::DOM::Document> doc);
+        void syncCellAt(std::shared_ptr<M4::UI::Parser::DOM::Document> doc, int r, int c);
+        void syncCellAt(std::shared_ptr<M4::UI::Parser::DOM::Document> doc, std::shared_ptr<M4::UI::Parser::DOM::Element> board, int r, int c);
+        void syncAllCellClasses(std::shared_ptr<M4::UI::Parser::DOM::Document> doc, bool showSelected = true);
+        void syncAllCellClasses(std::shared_ptr<M4::UI::Parser::DOM::Document> doc, std::shared_ptr<M4::UI::Parser::DOM::Element> board, bool showSelected = true);
+        void syncNumpadState(std::shared_ptr<M4::UI::Parser::DOM::Document> doc);
+        void syncWinState(std::shared_ptr<M4::UI::Parser::DOM::Document> doc);
+        void syncMetaState(std::shared_ptr<M4::UI::Parser::DOM::Document> doc);
+        void syncExhaustedState(std::shared_ptr<M4::UI::Parser::DOM::Document> doc);
+        void syncStartState(std::shared_ptr<M4::UI::Parser::DOM::Document> doc);
 
         void toggleWinOverlay() { winOverlayHidden = !winOverlayHidden; }
 
@@ -57,9 +59,14 @@ namespace mUI::Demo
 
         bool isPencilMode() const { return pencilMode; }
         bool isWon() const { return gameWon; }
+        bool isStarted() const { return gameStarted; }
         Difficulty getDifficulty() const { return m_difficulty; }
         int getSelectedRow() const { return selected_r; }
         int getSelectedCol() const { return selected_c; }
+
+        void setDifficulty(Difficulty diff);
+        void resetToStart();
+        void updateTimerDisplay(std::shared_ptr<M4::UI::Parser::DOM::Document> doc);
 
         bool isSolving = false;
 
@@ -69,6 +76,7 @@ namespace mUI::Demo
 
         bool winOverlayHidden = false;
         bool numpadOpen = false;
+        bool gameStarted = false;
 
         int solution[9][9];
         int userGrid[9][9];
@@ -85,6 +93,9 @@ namespace mUI::Demo
         bool gameWon = false;
         Difficulty m_difficulty = Difficulty::EASY;
 
+        std::chrono::steady_clock::time_point startTime;
+        std::string formattedTime;
+
         struct Move 
         { 
             int r, c, prev; 
@@ -97,7 +108,8 @@ namespace mUI::Demo
         bool solveBoard(int board[9][9]);
         int countSolutions(int board[9][9], int limit = 2) const;
         void generatePuzzle(Difficulty diff);
+        std::string formatTime(double seconds) const;
 
-        void setTextContent(std::shared_ptr<mUI::Parser::DOM::Document> doc, std::shared_ptr<mUI::Parser::DOM::Element> el, const std::string& val);
+        void setTextContent(std::shared_ptr<M4::UI::Parser::DOM::Document> doc, std::shared_ptr<M4::UI::Parser::DOM::Element> el, const std::string& val);
     };
 }
